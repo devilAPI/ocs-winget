@@ -58,6 +58,14 @@ if ($res && mysqli_fetch_row($res)) {
     $registered = true;
 }
 
+function winget_check_db($step) {
+    if (mysqli_errno($_SESSION['OCS']['writeServer']) || mysqli_errno($_SESSION['OCS']['readServer'])) {
+        fwrite(STDERR, "winget_manager: DB error during $step: "
+            . mysqli_error($_SESSION['OCS']['writeServer']) . "\n");
+        exit(1);
+    }
+}
+
 if ($action === 'install') {
     if ($registered) {
         // Keep the extensions row in sync with infos.json (e.g. author/version
@@ -76,6 +84,7 @@ if ($action === 'install') {
                 isset($infos['contributor'][0]) ? $infos['contributor'][0] : $infos['author'][0],
                 'winget_manager',
             ));
+        winget_check_db('metadata refresh');
         echo "winget_manager: extension row already present - metadata refreshed, tables recreated (idempotent).\n";
     } else {
         // Same column order as ExtensionManager::insertQuery, but with the
@@ -94,9 +103,11 @@ if ($action === 'install') {
                 $infos['author'][0],
                 isset($infos['contributor'][0]) ? $infos['contributor'][0] : $infos['author'][0],
             ));
+        winget_check_db('extension registration');
         echo "winget_manager: extension registered in the console database.\n";
     }
     extension_install_winget_manager();
+    winget_check_db('table creation');
     echo "winget_manager: tables created (idempotent).\n";
     echo "NOTE: remember to grant 'WinGet Manager' to the user profiles\n";
     echo "      (console -> Users -> Profiles -> edit profile) and to logout/login\n";
@@ -110,6 +121,7 @@ if ($action === 'install') {
         echo "winget_manager: extension row not found (nothing to de-register).\n";
     }
     extension_delete_winget_manager();
+    winget_check_db('table drop');
     echo "winget_manager: all winget_* tables dropped.\n";
 }
 

@@ -80,6 +80,13 @@ PLUGIN_DIR="$EXT_DIR/$PLUGIN"
 [ -n "$PLUGIN_DIR" ] || die "PLUGIN_DIR is empty"
 
 restart_apache() {
+    # Apache as PID 1 => we are inside a container; restarting it kills OCS.
+    if [ -r /proc/1/comm ] && grep -qiE "apache|httpd" /proc/1/comm; then
+        warn "Apache runs as PID 1 (container) - restart skipped.
+Restart the container manually so the new Perl Map module is loaded, e.g.:
+  docker restart <ocs-container>"
+        return 0
+    fi
     msg "Restarting apache ..."
     # systemd (native installs)
     if command -v systemctl >/dev/null 2>&1; then

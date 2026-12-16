@@ -340,6 +340,12 @@ class WingetJobEngine {
         }
         unlink($zipPath);
 
+        // Make sure the web server can read the package even when this runs
+        // from CLI/cron as root (root:root 0750 would 403 every fragment
+        // download). Best effort: no-op when permissions already allow it.
+        @chmod($downloadPath, 0755);
+        @chmod($downloadPath . '/' . $timestamp . '-1', 0644);
+
         // info file
         $info = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         $info .= '<DOWNLOAD ID="' . $timestamp . '" '
@@ -776,6 +782,10 @@ class WingetJobEngine {
         $size = filesize($zipPath);
         copy($zipPath, $downloadPath . '/' . $timestamp . '-1');
         unlink($zipPath);
+
+        // see buildPackage(): keep the package readable for the web server
+        @chmod($downloadPath, 0755);
+        @chmod($downloadPath . '/' . $timestamp . '-1', 0644);
 
         // The Windows agent replaces INSTALL_PATH with its actual install
         // folder (Package.cpp), so the collector always lands in the Plugins
