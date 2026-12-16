@@ -58,7 +58,32 @@ Key technical decisions (see `docs/SPEC.md` for the exact interfaces):
 
 ## Installation
 
-### 1. Administration server (filesystem)
+### Quick install (Debian / Ubuntu)
+
+On the OCS server, the bundled installer fetches this repository and does all
+steps below (console files, communication server files, console registration,
+cron entry) after showing you exactly what it will do:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/devilAPI/ocs-winget/master/install.sh -o install.sh
+sudo bash install.sh          # interactive, asks for confirmation
+```
+
+Options: `--yes` (skip the confirmation prompt), `--repo-url`, `--ocsreports-dir`,
+`--ocs-server-dir` for non-default paths. If the database registration cannot
+run, the script tells you to finish it in the web console (Extensions tab) —
+everything else is already in place.
+
+Revert everything (drops all `winget_*` tables, removes files and cron, restarts
+Apache) after an explicit confirmation:
+
+```bash
+sudo bash install.sh --revert
+```
+
+### Manual installation
+
+#### 1. Administration server (filesystem)
 
 Copy this repository into the extensions folder, **named `winget_manager`**
 (the directory name must match the plugin identifier):
@@ -211,6 +236,10 @@ both plugins together is safe and tested to coexist:
   shell metacharacters) before they end up in the deployment command line.
 
 ## Uninstall
+
+Quickest: `sudo bash install.sh --revert` (drops every `winget_` table, removes
+the extension registration, the console files, the communication server files,
+the cron entry and restarts Apache). Manually:
 
 1. Console → **Extensions** → remove `winget_manager` (drops every `winget_`
    table, removes menu entries and pages).
