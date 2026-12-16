@@ -167,6 +167,8 @@
 29832 Add a package setting
 29833 Notify user
 29834 Fleet-wide default processes to close before install (CSV)
+29835 Agent Plugins folder (STORE path)
+29836 INSTALL_PATH is replaced by the agent with its own installation folder at execution time. Only change this if your agents use a non-default structure.
 29900 winget is not available on this machine (or the collector plugin is not installed).
 29901 winget version
 29902 Last winget scan

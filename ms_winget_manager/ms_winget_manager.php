@@ -264,6 +264,10 @@ if ($winget_action !== '') {
                 WingetJobEngine::setSetting('default_notify_user', !empty($protectedPost['default_notify_user']) ? '1' : '0');
                 WingetJobEngine::setSetting('default_close_before_install',
                     WingetJobEngine::sanitizeProcessList(winget_in($protectedPost['default_close_before_install'])));
+                if (isset($protectedPost['collector_plugins_path'])) {
+                    WingetJobEngine::setSetting('collector_plugins_path',
+                        str_replace('"', '', trim(winget_in($protectedPost['collector_plugins_path']))));
+                }
                 WingetJobEngine::setSetting('stale_days', (int)$protectedPost['stale_days']);
                 WingetJobEngine::setSetting('job_timeout_days', (int)$protectedPost['job_timeout_days']);
                 WingetJobEngine::setSetting('prune_days', (int)$protectedPost['prune_days']);
@@ -295,6 +299,10 @@ if ($winget_action !== '') {
                 msg_success(winget_g(29218, 'Settings saved'));
                 break;
             case 'build_collector_pkg':
+                if (isset($protectedPost['collector_plugins_path'])) {
+                    WingetJobEngine::setSetting('collector_plugins_path',
+                        str_replace('"', '', trim(winget_in($protectedPost['collector_plugins_path']))));
+                }
                 $fileId = WingetJobEngine::buildCollectorPackage();
                 msg_success(winget_g(29219, 'Collector deployment package created') . ' ('
                     . winget_g(29220, 'Package ID') . ' ' . $fileId . '). '

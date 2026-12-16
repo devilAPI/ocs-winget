@@ -97,9 +97,15 @@ $defaults = array(
 <div class="panel panel-default">
   <div class="panel-heading"><b><?php echo winget_g(29820, 'Agent collector plugin'); ?></b></div>
   <div class="panel-body">
-    <p><?php echo htmlspecialchars(winget_g(29821, 'The collector script (agent/winget_inventory.ps1) must run at inventory time on every client. This button builds an OCS deployment package (STORE) that copies it into "C:\\Program Files (x86)\\OCS Inventory Agent\\Plugins". Activate and affect the package from the Teledeploy menu to roll it out.')); ?></p>
+    <p><?php echo htmlspecialchars(winget_g(29821, 'The collector script (agent/winget_inventory.ps1) must run at inventory time on every client. This button builds an OCS deployment package (STORE) that copies it into the agent Plugins folder. Activate and affect the package from the Teledeploy menu to roll it out.')); ?></p>
     <?php echo open_form('winget_collectorpkg'); ?>
       <input type="hidden" name="action" value="build_collector_pkg">
+      <div class="form-group">
+        <label class="control-label"><?php echo htmlspecialchars(winget_g(29835, 'Agent Plugins folder (STORE path)')); ?></label>
+        <input class="form-control" type="text" name="collector_plugins_path"
+               value="<?php echo htmlspecialchars(WingetJobEngine::getSetting('collector_plugins_path', 'INSTALL_PATH\\Plugins')); ?>">
+        <span class="text-muted"><?php echo htmlspecialchars(winget_g(29836, 'INSTALL_PATH is replaced by the agent with its own installation folder at execution time. Only change this if your agents use a non-default structure.')); ?></span>
+      </div>
       <button type="submit" class="btn btn-primary"><?php echo htmlspecialchars(winget_g(29822, 'Create collector deployment package')); ?></button>
     <?php echo close_form(); ?>
   </div>

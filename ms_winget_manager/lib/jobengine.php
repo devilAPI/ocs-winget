@@ -777,6 +777,13 @@ class WingetJobEngine {
         copy($zipPath, $downloadPath . '/' . $timestamp . '-1');
         unlink($zipPath);
 
+        // The Windows agent replaces INSTALL_PATH with its actual install
+        // folder (Package.cpp), so the collector always lands in the Plugins
+        // folder of the agent that executes the package - regardless of the
+        // agent's install location.
+        $pluginsPath = str_replace('"', '',
+            (string)self::getSetting('collector_plugins_path', 'INSTALL_PATH\\Plugins'));
+
         $info = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
               . '<DOWNLOAD ID="' . $timestamp . '" '
               . 'PRI="' . (int)self::getSetting('package_priority', '5') . '" '
@@ -786,7 +793,7 @@ class WingetJobEngine {
               . 'FRAGS="1" '
               . 'DIGEST_ALGO="MD5" '
               . 'DIGEST_ENCODE="Hexa" '
-              . 'PATH="C:\\Program Files (x86)\\OCS Inventory Agent\\Plugins" '
+              . 'PATH="' . $pluginsPath . '" '
               . 'NOTIFY_USER="0" NOTIFY_TEXT="" NOTIFY_COUNTDOWN="" '
               . 'NOTIFY_CAN_ABORT="0" NOTIFY_CAN_DELAY="0" '
               . 'NEED_DONE_ACTION="0" NEED_DONE_ACTION_TEXT="" '

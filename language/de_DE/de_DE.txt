@@ -167,6 +167,8 @@
 29832 Paket-Einstellung hinzufügen
 29833 Benutzer benachrichtigen
 29834 Fleetweiter Standard: Vor Installation zu schließende Prozesse (CSV)
+29835 Agent-Plugin-Ordner (STORE-Pfad)
+29836 INSTALL_PATH wird vom Agenten zur Ausfuehrungszeit durch seinen eigenen Installationsordner ersetzt. Nur aendern, wenn Ihre Agents eine abweichende Struktur nutzen.
 29900 winget ist auf diesem Computer nicht verfügbar (oder das Collector-Plugin ist nicht installiert).
 29901 winget-Version
 29902 Letzter winget-Scan

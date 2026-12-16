@@ -138,6 +138,7 @@ function extension_install_winget_manager()
     $commonObject->sqlQuery("INSERT IGNORE INTO `winget_config` (`KEY`,`VALUE`) VALUES
         ('default_scope', 'machine'),
         ('default_close_before_install', ''),
+        ('collector_plugins_path', 'INSTALL_PATH\\Plugins'),
         ('default_notify_user', '0'),
         ('stale_days', '30'),
         ('job_timeout_days', '14'),
