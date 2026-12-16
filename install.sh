@@ -16,6 +16,7 @@
 # Usage:
 #   sudo ./install.sh [--yes] [--repo-url URL] [--ocsreports-dir DIR] [--ocs-server-dir DIR]
 #   sudo ./install.sh --revert [--yes]
+#   sudo ./install.sh --doctor      (read-only self-check, no changes)
 #
 # After installing: grant the "WinGet Manager" page to your user profiles in the
 # console (see README.md), then create/activate the collector package.
@@ -32,6 +33,7 @@ CRON_FILE="/etc/cron.d/winget_manager"
 CRON_SCHEDULE="*/15 * * * *"
 ASSUME_YES=0
 REVERT=0
+DOCTOR=0
 
 msg()  { echo "[winget_manager] $*"; }
 warn() { echo "[winget_manager] WARNING: $*" >&2; }
@@ -63,6 +65,7 @@ usage() {
 while [ $# -gt 0 ]; do
     case "$1" in
         --revert)            REVERT=1 ;;
+        --doctor)            DOCTOR=1 ;;
         --yes|-y)            ASSUME_YES=1 ;;
         --repo-url)          REPO_URL="$2"; shift ;;
         --ocsreports-dir)    OCSREPORTS_DIR="$2"; shift ;;
@@ -79,11 +82,25 @@ PLUGIN_DIR="$EXT_DIR/$PLUGIN"
 # Sanity: never operate on empty paths
 [ -n "$PLUGIN_DIR" ] || die "PLUGIN_DIR is empty"
 
+in_container() {
+    # True when we must not touch the running web server ourselves.
+    # - /proc/1/comm is truncated to 15 chars, so "apache2" can show up as
+    #   "/usr/sbin/apach" (official OCS docker image) - match a prefix.
+    # - /.dockerenv and /run/.containerenv are reliable container markers.
+    # - No systemd running means we are almost certainly in a container.
+    [ -e /.dockerenv ] && return 0
+    [ -e /run/.containerenv ] && return 0
+    if [ -r /proc/1/comm ] && grep -qiE 'apach|httpd|entrypoint|docker|tini|supervis' /proc/1/comm; then
+        return 0
+    fi
+    [ -d /run/systemd/system ] && return 1
+    return 0
+}
+
 restart_apache() {
-    # Apache as PID 1 => we are inside a container; restarting it kills OCS.
-    if [ -r /proc/1/comm ] && grep -qiE "apache|httpd" /proc/1/comm; then
-        warn "Apache runs as PID 1 (container) - restart skipped.
-Restart the container manually so the new Perl Map module is loaded, e.g.:
+    if in_container; then
+        warn "Container detected - the web server was NOT restarted.
+Restart the container yourself so the new Perl Map module is loaded, e.g.:
   docker restart <ocs-container>"
         return 0
     fi
@@ -124,6 +141,90 @@ fi
 command -v php >/dev/null 2>&1 || die "php CLI not found (php-cli package required)."
 if [ ! -f /etc/debian-version ]; then
     warn "/etc/debian-version not found - this installer targets Debian/Ubuntu, paths may differ."
+fi
+
+# --------------------------------------------------------------- doctor ---
+# Read-only checks. Works with or without the plugin installed, because the
+# most common breakage (a blank console page) comes from OCS core plus the
+# profile restrictions, not from the plugin files.
+doctor_check_profiles() {
+    local tmp rc
+    tmp="$(mktemp /tmp/winget_doctor.XXXXXX.php)"
+    cat > "$tmp" <<'PHPEOF'
+<?php
+// Reports logins that will hit the OCS core PHP 8 bug: a profile with
+// restriction GUI=YES plus no row in `tags` marks the session NOTAG, and
+// require/html_header.php then calls array_search() on NULL -> blank page.
+$dir  = $argv[1];
+$db   = $dir . '/dbconfig.inc.php';
+$prof = $dir . '/config/profiles';
+if (!is_file($db)) { echo "  [FAIL] $db not found\n"; exit(2); }
+require_once($db);
+if (!defined('SERVER_READ')) { echo "  [FAIL] dbconfig.inc.php has no SERVER_READ\n"; exit(2); }
+$link = @mysqli_connect(SERVER_READ, COMPTE_BASE, PSWD_BASE, DB_NAME, (int)SERVER_PORT);
+if (!$link) {
+    echo "  [FAIL] cannot connect to the console database: " . mysqli_connect_error() . "\n";
+    exit(2);
+}
+if (!is_dir($prof)) { echo "  [ OK ] no profile XML dir at $prof (older OCS layout)\n"; exit(0); }
+$problems = 0;
+foreach (glob($prof . '/*.xml') as $file) {
+    $xml = @simplexml_load_file($file);
+    if ($xml === false) { continue; }
+    $nodes = $xml->xpath('//restrictions/restriction[@key="GUI"]');
+    if (!$nodes || strtoupper((string)$nodes[0]) !== 'YES') { continue; }
+    $profile = basename($file, '.xml');
+    $q = "SELECT id FROM operators WHERE new_accesslvl = '"
+       . mysqli_real_escape_string($link, $profile) . "'";
+    $res = mysqli_query($link, $q);
+    if (!$res) { continue; }
+    while ($row = mysqli_fetch_assoc($res)) {
+        $login = mysqli_real_escape_string($link, $row['id']);
+        $t = mysqli_query($link, "SELECT COUNT(*) FROM tags WHERE login = '$login'");
+        $c = $t ? (int)mysqli_fetch_row($t)[0] : 0;
+        if ($c > 0) { continue; }
+        $problems++;
+        echo "  [FAIL] login '{$row['id']}' uses profile '$profile' with restriction GUI=YES"
+           . " and has no row in the tags table.\n";
+        echo "         Result: a BLANK console page on PHP 8 (OCS core bug in require/html_header.php).\n";
+        echo "         Fix A: in the console, edit profile '$profile' and set 'On computers' to NO.\n";
+        echo "         Fix B: sed -i 's|<restriction key=\"GUI\">YES</restriction>|<restriction key=\"GUI\">NO</restriction>|' $file\n";
+        echo "         Fix C: give the login a tag: INSERT INTO tags (login, tag) VALUES ('{$row['id']}', 'YOUR-TAG');\n";
+    }
+}
+if ($problems === 0) { echo "  [ OK ] no restricted login is missing its tags (no blank page risk)\n"; }
+exit($problems > 0 ? 1 : 0);
+PHPEOF
+    php "$tmp" "$OCSREPORTS_DIR"
+    rc=$?
+    rm -f "$tmp"
+    return $rc
+}
+
+if [ "$DOCTOR" -eq 1 ]; then
+    echo "winget_manager doctor"
+    echo "====================="
+    echo
+    echo "PHP : $(php -r 'echo PHP_VERSION;')"
+    echo
+    echo "blank console risk (profile restrictions)"
+    doctor_fails=0
+    doctor_check_profiles || doctor_fails=1
+    echo
+    echo "plugin files & database"
+    if [ -f "$PLUGIN_DIR/tools/console_doctor.php" ]; then
+        php "$PLUGIN_DIR/tools/console_doctor.php" || doctor_fails=1
+    else
+        echo "  [WARN] plugin not installed at $PLUGIN_DIR (only the OCS core checks ran)"
+        echo "         run 'sudo ./install.sh' to install it"
+    fi
+    echo
+    if [ "$doctor_fails" -eq 0 ]; then
+        echo "RESULT: no problems found"
+        exit 0
+    fi
+    echo "RESULT: problems found (see above)"
+    exit 1
 fi
 
 # ================================================================= INSTALL
@@ -204,6 +305,17 @@ Everything else (comm server, cron) is already installed."
     # -- 6. restart apache --------------------------------------------------
     restart_apache
 
+    # -- 7. console health check (does not change anything) ----------------
+    echo
+    msg "Checking the console for known OCS core pitfalls ..."
+    doctor_fails=0
+    doctor_check_profiles || doctor_fails=1
+    if [ "$doctor_fails" -ne 0 ]; then
+        warn "See the [FAIL] lines above: that OCS console state produces a BLANK
+page after login on PHP 8 and is unrelated to this plugin. Apply one of the
+suggested fixes before logging in."
+    fi
+
     echo
     msg "Installation complete. Next steps:"
     echo "  1. OCS console -> Users -> Profiles: edit each profile that needs access and enable"
@@ -246,15 +358,29 @@ else
     rm -f "$OCS_SERVER_DIR/perl/Apache/Ocsinventory/Plugins/Winget_manager/Map.pm"
     rmdir --ignore-fail-on-non-empty "$OCS_SERVER_DIR/perl/Apache/Ocsinventory/Plugins/Winget_manager" 2>/dev/null || true
 
-    # -- 3. cron -------------------------------------------------------------
+    # -- 3. profile XMLs: remove our page identifiers ----------------------
+    if [ -d "$OCSREPORTS_DIR/config/profiles" ]; then
+        msg "Removing the winget page entries from the profile XMLs ..."
+        for f in "$OCSREPORTS_DIR"/config/profiles/*.xml; do
+            [ -f "$f" ] || continue
+            if grep -q "ms_winget_manager" "$f" 2>/dev/null; then
+                cp -p "$f" "$f.winget_bak"
+                sed -i -e 's|<page>ms_winget_manager</page>||g' \
+                       -e 's|<page>cd_winget_manager</page>||g' "$f"
+                msg "  cleaned $(basename "$f") (backup: $(basename "$f").winget_bak)"
+            fi
+        done
+    fi
+
+    # -- 4. cron -------------------------------------------------------------
     msg "Removing $CRON_FILE ..."
     rm -f "$CRON_FILE"
 
-    # -- 4. console files -----------------------------------------------------
+    # -- 5. console files -----------------------------------------------------
     msg "Removing $PLUGIN_DIR ..."
     rm -rf "$PLUGIN_DIR"
 
-    # -- 5. restart apache ----------------------------------------------------
+    # -- 6. restart apache ----------------------------------------------------
     restart_apache
 
     msg "Revert complete."

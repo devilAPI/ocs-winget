@@ -197,6 +197,47 @@ both plugins together is safe and tested to coexist:
 
 ## Troubleshooting
 
+* **Blank / white page in the console after login (PHP 8)** — this is an OCS
+  core bug, not a plugin bug, and it stays after `install.sh --revert`.
+  Cause: `require/html_header.php` calls
+  `array_search('ms_debug', $_SESSION['OCS']['TRUE_PAGES']['ms_debug'])` without
+  checking for `null`, so on PHP 8 it throws
+  `TypeError: array_search(): Argument #2 ($haystack) must be of type array,
+  null given` as soon as the session is marked `NOTAG`. A session is marked
+  `NOTAG` when the user's **profile restricts computers** (restriction
+  `GUI = YES`, i.e. "On computers: YES" in the profile editor) **and** the
+  login has no row in the `tags` table.
+
+  Check it with:
+
+  ```bash
+  sudo ./install.sh --doctor
+  ```
+
+  Fixes, pick one:
+
+  ```bash
+  # A) recommended: the super-admin profile should not be restricted
+  sudo sed -i 's|<restriction key="GUI">YES</restriction>|<restriction key="GUI">NO</restriction>|' \
+      /usr/share/ocsinventory-reports/ocsreports/config/profiles/sadmin.xml
+
+  # or B) give the login the tag(s) it may see
+  mysql ocsweb -e "INSERT INTO tags (login, tag) VALUES ('your-login','YOUR-TAG');"
+  ```
+
+  Then log out and log in again (the state is computed at login time). The
+  `--doctor` mode also prints the exact command with your real paths and logins,
+  and `install.sh` runs the same check automatically after installing.
+
+* **Extension menu entry missing / ACCESS DENIED on the page** — the page must
+  be allowed explicitly: console → Users → Profiles → edit the profile → tick
+  `ms_winget_manager` (and `cd_winget_manager` for the machine-detail section),
+  then log out and log in. The permission list is built at login time, so a
+  reload is not enough.
+* **`Undefined array key "ms_winget_manager"` in `ExtensionHook.php`** — core
+  OCS warning, emitted for every extension that registers a top-level menu
+  entry without sub-menus. Harmless, no action needed.
+
 * **Machine shows "No winget data"** — either the collector plugin is not
   deployed yet, winget/App Installer is absent (LTSC/Server SKU), or the
   `winget_status.LAST_SEEN` is older than the stale threshold (Settings, default

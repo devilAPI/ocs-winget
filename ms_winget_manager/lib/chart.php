@@ -37,7 +37,7 @@ function winget_svg_pie($data, $opts = array()) {
         $svg .= '<circle cx="' . $cx . '" cy="' . $cy . '" r="' . $radius . '" fill="#eeeeee" stroke="#cccccc"/>'
               . '<text x="' . $cx . '" y="' . $cy . '" text-anchor="middle">' . htmlspecialchars(winget_g(29160, 'No data')) . '</text>';
     } else {
-        $start = -pi / 2; // 12 o'clock
+        $start = -pi() / 2; // 12 o'clock
         $i = 0;
         foreach ($data as $d) {
             $value = max(0, (float)$d['value']);
