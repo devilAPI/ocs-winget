@@ -81,19 +81,33 @@ PLUGIN_DIR="$EXT_DIR/$PLUGIN"
 
 restart_apache() {
     msg "Restarting apache ..."
-    local units=""
+    # systemd (native installs)
     if command -v systemctl >/dev/null 2>&1; then
+        local units
         units="$(systemctl list-unit-files 2>/dev/null || true)"
         case "$units" in
             *apache2*)
-                systemctl try-reload-or-restart apache2 2>/dev/null || systemctl restart apache2 2>/dev/null \
-                    || warn "Could not restart apache2 - restart it manually so the Perl Map module is loaded."
-                return
+                if systemctl try-reload-or-restart apache2 2>/dev/null \
+                        || systemctl restart apache2 2>/dev/null; then
+                    return
+                fi
+                ;;
+            *httpd*)
+                if systemctl try-reload-or-restart httpd 2>/dev/null \
+                        || systemctl restart httpd 2>/dev/null; then
+                    return
+                fi
                 ;;
         esac
     fi
-    service apache2 restart 2>/dev/null \
-        || warn "Could not restart apache2 - restart it manually so the Perl Map module is loaded."
+    # sysvinit / docker entrypoints
+    if service apache2 restart 2>/dev/null; then return; fi
+    if service httpd restart 2>/dev/null; then return; fi
+    # last resort: apachectl
+    if command -v apache2ctl >/dev/null 2>&1 && apache2ctl graceful 2>/dev/null; then return; fi
+    if command -v apachectl >/dev/null 2>&1 && apachectl graceful 2>/dev/null; then return; fi
+    warn "Could not restart the web server automatically.
+Restart it manually so the Perl Map module is reloaded (e.g. docker: restart the container)."
 }
 
 # ---------------------------------------------------------------- preflight
@@ -116,14 +130,20 @@ Use --ocs-server-dir to override (default: $OCS_SERVER_DIR)."
     [ -f "$OCSREPORTS_DIR/var.php" ] || die "$OCSREPORTS_DIR/var.php not found - is this an OCS 2.x ocsreports install?"
     [ -f "$OCSREPORTS_DIR/dbconfig.inc.php" ] || die "$OCSREPORTS_DIR/dbconfig.inc.php not found (run the OCS web install first)."
 
+    UPDATE_MODE=0
     if [ -e "$PLUGIN_DIR" ]; then
-        die "$PLUGIN_DIR already exists.
-If this is a previous installation, run: sudo $0 --revert   (or remove it manually)."
+        UPDATE_MODE=1
+        warn "$PLUGIN_DIR already exists - switching to UPDATE mode."
+        confirm "Update the plugin files in place and re-run the registration?" \
+            "Your settings, collected data and tables are kept. Use --revert first if you want a clean reinstall."
     fi
 
     echo
     echo "winget_manager installer"
     echo "  Source repository : $REPO_URL"
+    if [ "$UPDATE_MODE" -eq 1 ]; then
+        echo "  Mode              : UPDATE (plugin dir already present, files will be refreshed)"
+    fi
     echo "  Console files     : $PLUGIN_DIR"
     echo "  Communication     : $OCS_SERVER_DIR/perl/Apache/Ocsinventory/Plugins/Winget_manager/Map.pm"
     echo "                       $OCS_SERVER_DIR/plugins/winget_manager.conf"
@@ -143,6 +163,7 @@ If this is a previous installation, run: sudo $0 --revert   (or remove it manual
 
     # -- 2. administration server files ------------------------------------
     msg "Installing console files to $PLUGIN_DIR ..."
+    rm -rf "$PLUGIN_DIR"
     mkdir -p "$PLUGIN_DIR"
     cp -a "$TMP_SRC/repo/." "$PLUGIN_DIR/"
     chown -R root:www-data "$PLUGIN_DIR" 2>/dev/null || true

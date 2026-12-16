@@ -23,8 +23,10 @@ if ($argc < 2 || !in_array($argv[1], array('install', 'remove'), true)) {
 }
 $action = $argv[1];
 
-// OCS framework bootstrap (this file lives at extensions/winget_manager/tools/)
-require_once(__DIR__ . '/../../var.php');
+// OCS framework bootstrap. This file lives at
+// ocsreports/extensions/winget_manager/tools/ -> THREE levels up to the
+// ocsreports root (var.php, dbconfig.inc.php).
+require_once(__DIR__ . '/../../../var.php');
 require_once(CONF_MYSQL);
 require_once(ETC_DIR . '/require/function_commun.php');
 require_once(ETC_DIR . '/require/config/include.php');
