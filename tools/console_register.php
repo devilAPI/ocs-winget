@@ -60,7 +60,23 @@ if ($res && mysqli_fetch_row($res)) {
 
 if ($action === 'install') {
     if ($registered) {
-        echo "winget_manager: extension row already present - refreshing tables only.\n";
+        // Keep the extensions row in sync with infos.json (e.g. author/version
+        // changes after an update-mode re-install)
+        mysql2_query_secure(
+            "UPDATE `extensions` SET `name` = '%s', `description` = '%s',
+             `version` = '%s', `licence` = '%s', `author` = '%s', `contributor` = '%s'
+             WHERE `id` = '%s'",
+            $_SESSION['OCS']['writeServer'],
+            array(
+                $infos['displayName'],
+                $infos['description']['en'],
+                $infos['version'],
+                $infos['licence'],
+                $infos['author'][0],
+                isset($infos['contributor'][0]) ? $infos['contributor'][0] : $infos['author'][0],
+                'winget_manager',
+            ));
+        echo "winget_manager: extension row already present - metadata refreshed, tables recreated (idempotent).\n";
     } else {
         // Same column order as ExtensionManager::insertQuery, but with the
         // version properly quoted (the web UI leaves it unquoted, which

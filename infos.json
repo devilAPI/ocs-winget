@@ -1,6 +1,6 @@
 {
   "displayName" : "WinGet Manager",
-  "author" : ["OCS Inventory community"],
+  "author" : ["devilAPI | Felix Seiboldt"],
   "contributor" : [],
   "supportedAgent" : ["Windows"],
   "version" : "1.0.0",
