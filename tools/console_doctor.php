@@ -141,63 +141,6 @@ if (is_file('/etc/cron.d/winget_manager')) {
     doc_warn("cron entry missing - schedules will not run");
 }
 
-/* ----------------------------------------- blank console risk (NOTAG) ---- */
-/*
- * OCS up to 2.12 has an unconditional array_search() in
- * require/html_header.php:
- *
- *   if (isset($_SESSION['OCS']["mesmachines"]) && $_SESSION['OCS']["mesmachines"] == "NOTAG"
- *       && !(array_search('ms_debug', $_SESSION['OCS']['TRUE_PAGES']['ms_debug']) ...
- *
- * On PHP 8 that throws "TypeError: array_search(): Argument #2 must be of
- * type array, null given" as soon as the session is marked NOTAG, and the
- * page is truncated / blank. identity.php marks a session NOTAG when the
- * user's profile restricts computers (restriction key "GUI" = YES) and the
- * login has no row in the `tags` table.
- *
- * The plugin cannot change core, so we warn the admin with the exact fix.
- */
-echo "\nblank console risk (profile restrictions)\n";
-$risky = array();
-if (is_dir(PROFILES_DIR)) {
-    foreach (glob(PROFILES_DIR . '*.xml') as $file) {
-        $xml = @simplexml_load_file($file);
-        if ($xml === false) {
-            continue;
-        }
-        $gui = (string)$xml->xpath('//restrictions/restriction[@key="GUI"]')[0] ?? '';
-        if (strtoupper($gui) !== 'YES') {
-            continue;
-        }
-        $profile = basename($file, '.xml');
-        $res = mysql2_query_secure(
-            "SELECT id, new_accesslvl FROM operators WHERE new_accesslvl = '%s'",
-            $_SESSION['OCS']['readServer'], array($profile));
-        if (!$res) {
-            continue;
-        }
-        while ($row = mysqli_fetch_assoc($res)) {
-            $tags = doc_query("SELECT COUNT(*) FROM tags WHERE login = '%s'",
-                array($row['id']));
-            if ($tags !== null && (int)$tags === 0) {
-                $risky[] = array($row['id'], $profile);
-            }
-        }
-    }
-}
-if (empty($risky)) {
-    doc_ok("no login is in the 'restricted but no tag' state");
-} else {
-    foreach ($risky as $r) {
-        doc_fail("login '{$r[0]}' uses profile '{$r[1]}' with restriction GUI=YES "
-            . "and has no row in the tags table - logging in will give a blank page on PHP 8",
-            "either un-tick 'On computers' for profile '{$r[1]}' "
-            . "(or set <restriction key=\"GUI\">NO</restriction> in "
-            . PROFILES_DIR . "{$r[1]}.xml), "
-            . "or give the login a tag: INSERT INTO tags (login, tag) VALUES ('{$r[0]}','YOUR-TAG');");
-    }
-}
-
 /* ------------------------------------------------------- data pipeline ---- */
 echo "\ninventory data\n";
 $seen = doc_query("SELECT COUNT(*) FROM winget_status");
