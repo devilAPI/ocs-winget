@@ -1,0 +1,175 @@
+29000 WinGet Manager
+29001 WinGet Manager
+29002 Dashboard
+29003 Computers
+29004 Catalog & deploy
+29005 Automation
+29006 Jobs
+29007 Settings
+29101 Empty target list
+29102 Group targeting requires the OCS groups feature (group_cache table)
+29103 No machine matches the selected targets
+29104 Invalid package id
+29105 Invalid process name
+29106 The PHP zip extension is required on the console server
+29107 Deployment configuration missing (DOWNLOAD_URI_INFO / DOWNLOAD_URI_FRAG)
+29108 Cannot create the deployment package on the server filesystem
+29109 Package payload file is missing on the server
+29110 Job not found
+29111 Only queued/deployed/running jobs can be cancelled
+29120 Queued
+29121 Deployed
+29122 Running
+29123 Done
+29124 Partial
+29125 Failed
+29126 Cancelled
+29130 Machines
+29131 Success
+29132 Failed
+29133 Pending
+29134 timed out
+29135 Cancel
+29140 Schedule name is required
+29141 Schedule not found
+29150 Package
+29160 No data
+29200 Upgrade all winget packages
+29201 Computer
+29202 Machines concerned
+29203 The action runs on the next agent contact cycle.
+29204 Upgrade all (selected tags)
+29205 Tags
+29206 Upgrade all (filtered machines)
+29207 Upgrade package
+29208 Upgrade package fleet-wide
+29209 Scope
+29210 Job created
+29211 Deploy package
+29212 Job cancelled
+29213 Job states refreshed
+29214 Schedule saved
+29215 Schedule deleted
+29216 Schedule updated
+29217 Schedule triggered
+29218 Settings saved
+29219 Collector deployment package created
+29220 Package ID
+29221 Activate and affect it from the Teledeploy menu.
+29300 Updates missing
+29301 Up to date
+29302 No winget data
+29303 (no tag)
+29304 Fleet update status
+29305 Click a segment or legend entry to open the affected computers.
+29306 Updates missing by tag
+29307 No missing updates.
+29308 Top 10 most outdated packages
+29309 Package ID
+29310 Name
+29311 Affected machines
+29312 Upgrade package fleet-wide
+29400 Search computer name
+29401 All statuses
+29402 Filter
+29403 Upgrade all (selected tags)
+29404 Targets the union of all machines across the selected tags.
+29405 Upgrade all (filtered machines)
+29406 machines
+29407 Computer
+29408 Tag
+29409 Packages
+29410 Missing updates
+29411 Last winget scan
+29412 Status
+29413 Details
+29414 No computer matches the filter.
+29415 Installed packages
+29416 Pending updates
+29417 These processes are closed before install
+29418 close-before-install
+29500 Search by name or package id
+29501 Search
+29502 Deploy
+29503 multi-select
+29504 Computer IDs (CSV, optional)
+29505 Notify user before install (OCS deployment notification with countdown)
+29506 Close before install (CSV of process names)
+29507 Remember these settings for this package
+29508 Last known version
+29509 Installed on (machines)
+29600 Sunday
+29601 Monday
+29602 Tuesday
+29603 Wednesday
+29604 Thursday
+29605 Friday
+29606 Saturday
+29610 Name
+29611 Interval
+29612 Next run
+29613 Last run
+29614 Last job
+29615 Enabled
+29616 on
+29617 off
+29618 Run now
+29619 Disable
+29620 Enable
+29621 Edit
+29622 Delete this schedule?
+29623 Delete
+29624 No schedule defined yet.
+29625 Edit schedule
+29626 New schedule
+29627 No tag selected = all machines
+29628 daily
+29629 weekly
+29630 monthly
+29631 Time
+29632 Save
+29633 Schedules are evaluated server-side by a cron entry (see README). All server times. Each run is recorded as a normal job in the Jobs tab.
+29700 All statuses
+29701 All types
+29702 Upgrade all
+29703 Install
+29704 Upgrade package
+29705 Refresh job states
+29706 Type
+29707 Package
+29708 Target
+29709 Created by
+29710 Created
+29711 Finished
+29712 Status
+29713 Result
+29714 Cancel
+29715 OCS deployment package ID
+29716 Deployment
+29717 No job recorded yet.
+29800 Global settings
+29801 Notify user by default
+29802 show the OCS deployment notification with countdown
+29803 Stale threshold (days)
+29804 Machines whose winget data is older than this count as "No winget data".
+29805 Job timeout (days)
+29806 Jobs whose machines have not all reported after this long are closed as partial/failed.
+29807 Package pruning (days)
+29808 Generated deployment packages and finished job rows older than this are deleted by the cron pass.
+29809 Deployment priority
+29810 winget source name
+29811 The msstore source must stay disabled; packages are installed with --source <name>.
+29820 Agent collector plugin
+29821 The collector script (agent/winget_inventory.ps1) must run at inventory time on every client. This button builds an OCS deployment package (STORE) that copies it into the agent Plugins folder. Activate and affect the package from the Teledeploy menu to roll it out.
+29822 Create collector deployment package
+29830 Per-package settings (close before install)
+29831 No per-package setting yet. Create one for any package that fails to update while running (e.g. PDF24, Teams) - see the catalog deploy dialog for suggestions.
+29832 Add a package setting
+29833 Notify user
+29834 Fleet-wide default processes to close before install (CSV)
+29900 winget is not available on this machine (or the collector plugin is not installed).
+29901 winget version
+29902 Last winget scan
+29903 Last job
+29904 No winget package reported.
+29905 No pending update. Up to date.

@@ -1,0 +1,13 @@
+{
+  "_comment": "Known offenders: winget package id -> CSV of process names to close before install. Shown as one-click suggestions in the catalog deploy dialog. Extend freely.",
+  "PDF24.PDF24Creator": "pdf24-Printer.exe,pdf24-Launcher.exe,pdf24-DocTool.exe",
+  "Microsoft.Teams": "ms-teams.exe,Teams.exe,msteams.exe",
+  "Mozilla.Firefox": "firefox.exe",
+  "Google.Chrome": "chrome.exe",
+  "Notepad++.Notepad++": "notepad++.exe",
+  "7zip.7zip": "7zFM.exe,7zG.exe",
+  "VideoLAN.VLC": "vlc.exe",
+  "Microsoft.VisualStudioCode": "Code.exe",
+  "Adobe.Acrobat.Reader.64-bit": "AcroRd32.exe,Acrobat.exe",
+  "Zoom.Zoom": "Zoom.exe"
+}

@@ -1,0 +1,12 @@
+{
+  "displayName" : "WinGet Manager",
+  "author" : ["OCS Inventory community"],
+  "contributor" : [],
+  "supportedAgent" : ["Windows"],
+  "version" : "1.0.0",
+  "licence" : "GPLv2",
+  "description" : {
+    "fr" : "Gestion des paquets winget : inventaire, mises a jour, deploiement et automatisation",
+    "en" : "winget package management: inventory, pending updates, deploy and schedules"
+  }
+}

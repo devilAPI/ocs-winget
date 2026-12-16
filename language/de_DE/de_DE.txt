@@ -1,0 +1,175 @@
+29000 WinGet Manager
+29001 WinGet Manager
+29002 Übersicht
+29003 Computer
+29004 Katalog & Bereitstellung
+29005 Automatisierung
+29006 Aufträge
+29007 Einstellungen
+29101 Leere Zieliste
+29102 Gruppen als Ziel erfordert die OCS-Gruppenfunktion (Tabelle group_cache)
+29103 Kein Computer entspricht den ausgewählten Zielen
+29104 Ungültige Paket-ID
+29105 Ungültiger Prozessname
+29106 Die PHP-Zip-Erweiterung wird auf dem Konsolen-Server benötigt
+29107 Deployment-Konfiguration fehlt (DOWNLOAD_URI_INFO / DOWNLOAD_URI_FRAG)
+29108 Bereitstellungspaket kann im Dateisystem des Servers nicht angelegt werden
+29109 Paketdatei fehlt auf dem Server
+29110 Auftrag nicht gefunden
+29111 Nur Aufträge in Warteschlange/bereitgestellt/laufend können abgebrochen werden
+29120 In Warteschlange
+29121 Bereitgestellt
+29122 Läuft
+29123 Abgeschlossen
+29124 Teilweise
+29125 Fehlgeschlagen
+29126 Abgebrochen
+29130 Computer
+29131 Erfolg
+29132 Fehlgeschlagen
+29133 Offen
+29134 Zeitüberschreitung
+29135 Abbrechen
+29140 Name für den Zeitplan ist erforderlich
+29141 Zeitplan nicht gefunden
+29150 Paket
+29160 Keine Daten
+29200 Alle winget-Pakete aktualisieren
+29201 Computer
+29202 Betroffene Computer
+29203 Die Aktion wird beim nächsten Agent-Kontaktzyklus ausgeführt.
+29204 Alle aktualisieren (ausgewählte Tags)
+29205 Tags
+29206 Alle aktualisieren (gefilterte Computer)
+29207 Paket aktualisieren
+29208 Paket fleetweit aktualisieren
+29209 Gültigkeitsbereich
+29210 Auftrag angelegt
+29211 Paket bereitstellen
+29212 Auftrag abgebrochen
+29213 Auftragsstatus aktualisiert
+29214 Zeitplan gespeichert
+29215 Zeitplan gelöscht
+29216 Zeitplan aktualisiert
+29217 Zeitplan ausgelöst
+29218 Einstellungen gespeichert
+29219 Bereitstellungspaket für den Collector angelegt
+29220 Paket-ID
+29221 Im Menü Teledeploy aktivieren und zuweisen.
+29300 Updates verfügbar
+29301 Aktuell
+29302 Keine winget-Daten
+29303 (ohne Tag)
+29304 Update-Status der Flotte
+29305 Klicken Sie auf ein Segment oder einen Legendeneintrag, um die betroffenen Computer zu öffnen.
+29306 Verfügbare Updates nach Tag
+29307 Keine Updates verfügbar.
+29308 Top 10 der veraltetesten Pakete
+29309 Paket-ID
+29310 Name
+29311 Betroffene Computer
+29312 Paket fleetweit aktualisieren
+29400 Computernamen suchen
+29401 Alle Status
+29402 Filtern
+29403 Alle aktualisieren (ausgewählte Tags)
+29404 Ziel ist die Vereinigungsmenge aller Computer über die ausgewählten Tags.
+29405 Alle aktualisieren (gefilterte Computer)
+29406 Computer
+29407 Computer
+29408 Tag
+29409 Pakete
+29410 Verfügbare Updates
+29411 Letzter winget-Scan
+29412 Status
+29413 Details
+29414 Kein Computer entspricht dem Filter.
+29415 Installierte Pakete
+29416 Ausstehende Updates
+29417 Diese Prozesse werden vor der Installation beendet
+29418 "Vor Installation schließen"
+29500 Nach Name oder Paket-ID suchen
+29501 Suchen
+29502 Bereitstellen
+29503 Mehrfachauswahl
+29504 Computer-IDs (CSV, optional)
+29505 Vor der Installation benachrichtigen (OCS-Deployment-Hinweis mit Countdown)
+29506 Vor Installation schließen (CSV mit Prozessnamen)
+29507 Diese Einstellungen für dieses Paket merken
+29508 Zuletzt bekannte Version
+29509 Installiert auf (Computer)
+29600 Sonntag
+29601 Montag
+29602 Dienstag
+29603 Mittwoch
+29604 Donnerstag
+29605 Freitag
+29606 Samstag
+29610 Name
+29611 Intervall
+29612 Nächste Ausführung
+29613 Letzte Ausführung
+29614 Letzter Auftrag
+29615 Aktiv
+29616 ein
+29617 aus
+29618 Jetzt ausführen
+29619 Deaktivieren
+29620 Aktivieren
+29621 Bearbeiten
+29622 Diesen Zeitplan löschen?
+29623 Löschen
+29624 Noch kein Zeitplan angelegt.
+29625 Zeitplan bearbeiten
+29626 Neuer Zeitplan
+29627 Kein Tag ausgewählt = alle Computer
+29628 täglich
+29629 wöchentlich
+29630 monatlich
+29631 Uhrzeit
+29632 Speichern
+29633 Zeitpläne werden serverseitig durch einen Cron-Eintrag ausgewertet (siehe README). Alle Zeiten sind Serverzeiten. Jede Ausführung wird als normaler Auftrag im Reiter Aufträge protokolliert.
+29700 Alle Status
+29701 Alle Typen
+29702 Alle aktualisieren
+29703 Installation
+29704 Paket aktualisieren
+29705 Auftragsstatus aktualisieren
+29706 Typ
+29707 Paket
+29708 Ziel
+29709 Angelegt von
+29710 Angelegt
+29711 Abgeschlossen
+29712 Status
+29713 Ergebnis
+29714 Abbrechen
+29715 OCS-Deployment-Paket-ID
+29716 Deployment
+29717 Noch kein Auftrag vorhanden.
+29800 Globale Einstellungen
+29801 Standardmäßig Benutzer benachrichtigen
+29802 OCS-Deployment-Hinweis mit Countdown anzeigen
+29803 Schwelle für veraltete Daten (Tage)
+29804 Computer, deren winget-Daten älter sind, gelten als "Keine winget-Daten".
+29805 Auftrags-Timeout (Tage)
+29806 Aufträge, deren Computer nicht alle gemeldet haben, werden danach als teilweise/fehlgeschlagen abgeschlossen.
+29807 Aufräumen der Pakete (Tage)
+29808 Erzeugte Bereitstellungspakete und abgeschlossene Aufträge, die älter sind, werden beim Cron-Durchlauf gelöscht.
+29809 Deployment-Priorität
+29810 winget-Quellenname
+29811 Die msstore-Quelle muss deaktiviert bleiben; Pakete werden mit --source <Name> installiert.
+29820 Agent-Collector-Plugin
+29821 Das Collector-Skript (agent/winget_inventory.ps1) muss zur Inventurzeit auf jedem Client laufen. Diese Schaltfläche erzeugt ein OCS-Bereitstellungspaket (STORE), das es in den Plugin-Ordner des Agents kopiert. Aktivieren und weisen Sie das Paket im Menü Teledeploy zu.
+29822 Bereitstellungspaket für den Collector erzeugen
+29830 Paket-Einstellungen (Vor Installation schließen)
+29831 Noch keine Paket-Einstellung vorhanden. Legen Sie eine für jedes Paket an, das sich nicht im laufenden Betrieb aktualisieren lässt (z.B. PDF24, Teams) - Vorschläge finden Sie im Bereitstellungsdialog des Katalogs.
+29832 Paket-Einstellung hinzufügen
+29833 Benutzer benachrichtigen
+29834 Fleetweiter Standard: Vor Installation zu schließende Prozesse (CSV)
+29900 winget ist auf diesem Computer nicht verfügbar (oder das Collector-Plugin ist nicht installiert).
+29901 winget-Version
+29902 Letzter winget-Scan
+29903 Letzter Auftrag
+29904 Kein winget-Paket gemeldet.
+29905 Kein ausstehendes Update. Aktuell.

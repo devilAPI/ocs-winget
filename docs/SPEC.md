@@ -1,0 +1,173 @@
+# winget_manager — Component Specification (integration seams)
+
+This document is the single source of truth for the interfaces between the
+components of the plugin (collector script, `Map.pm` ingest, PHP console,
+executor wrapper). Never change one side of a seam without changing the other.
+
+## 1. XML schema (emitted by `agent/winget_inventory.ps1`, ingested by `APACHE/Map.pm`)
+
+The Windows agent merges plugin stdout into the inventory XML. The collector
+emits **raw XML fragments on stdout**, UTF-8, one block per row:
+
+```xml
+<WINGET_STATUS>
+  <SUPPORTED>1</SUPPORTED>
+  <WINGET_VERSION>1.8.1911</WINGET_VERSION>
+  <LAST_SEEN>2025-01-06 12:34:56</LAST_SEEN>
+</WINGET_STATUS>
+<WINGET_PACKAGES>
+  <PKG_ID>VideoLAN.VLC</PKG_ID>
+  <NAME>VLC media player</NAME>
+  <VERSION>3.0.20</VERSION>
+  <LAST_SEEN>2025-01-06 12:34:56</LAST_SEEN>
+</WINGET_PACKAGES>
+... (one block per installed package) ...
+<WINGET_UPDATES>
+  <PKG_ID>VideoLAN.VLC</PKG_ID>
+  <NAME>VLC media player</NAME>
+  <CURRENT_VERSION>3.0.20</CURRENT_VERSION>
+  <AVAILABLE_VERSION>3.0.21</AVAILABLE_VERSION>
+  <IS_UNKNOWN>0</IS_UNKNOWN>
+  <LAST_SEEN>2025-01-06 12:34:56</LAST_SEEN>
+</WINGET_UPDATES>
+... (one block per pending update) ...
+```
+
+Rules:
+- All values are XML-escaped by the script (`& < > " '`).
+- Even on failure the script MUST print `<WINGET_STATUS>` with `SUPPORTED=0` and
+  empty `<WINGET_PACKAGES/>`, `<WINGET_UPDATES/>` blocks — never invalid XML,
+  never stdout noise (logs go to stderr or the machine log dir only).
+- Section tag lowercase = `Map.pm` `$DATA_MAP` key = MySQL table name.
+- `LAST_SEEN` is the client-local timestamp `yyyy-MM-dd HH:mm:ss`, refreshed on
+  every inventory (rows are delete+reinserted server-side).
+- Version strings that winget cannot determine are reported as `Unknown` in
+  `CURRENT_VERSION` with `IS_UNKNOWN=1`.
+- Field max sizes: `PKG_ID` 255, `NAME` 255, `VERSION` 128 — the script truncates.
+
+## 2. Database schema (created by `install.php`, dropped on uninstall)
+
+All tables prefixed `winget_`. The ingest tables are written ONLY by the
+communication server (`Map.pm` auto-ingest), never by the console.
+
+| Table | Columns | Written by |
+|---|---|---|
+| `winget_status` | `HARDWARE_ID` (PK), `SUPPORTED` tinyint, `WINGET_VERSION` varchar(64), `LAST_SEEN` datetime | server ingest |
+| `winget_packages` | `ID` auto, `HARDWARE_ID`, `PKG_ID` varchar(255), `NAME` varchar(255), `VERSION` varchar(128), `LAST_SEEN` datetime; KEY(`HARDWARE_ID`,`PKG_ID`) | server ingest |
+| `winget_updates` | `ID` auto, `HARDWARE_ID`, `PKG_ID` varchar(255), `NAME` varchar(255), `CURRENT_VERSION` varchar(128), `AVAILABLE_VERSION` varchar(128), `IS_UNKNOWN` tinyint, `LAST_SEEN` datetime; KEY(`HARDWARE_ID`,`PKG_ID`) | server ingest |
+| `winget_jobs` | `ID` auto PK, `TYPE` enum(`upgrade_all`,`install`,`upgrade_pkg`), `PKG_ID` varchar(255) NULL, `TARGET_KIND` enum(`computers`,`tags`,`groups`), `TARGETS` text (CSV of **resolved machine IDs** - result tracking works for every target kind), `TARGET_LABELS` text (CSV of the original tag/group/id spec, display only), `STATUS` varchar(16), `DEPLOY_ID` bigint NULL, `CREATED_BY` varchar(64), `CREATED` datetime, `FINISHED` datetime NULL, `RESULT_SUMMARY` text NULL | console / cron |
+| `winget_pkg_settings` | `PKG_ID` varchar(255) PK, `CLOSE_BEFORE_INSTALL` text (CSV of process names), `SCOPE` varchar(10) default `machine`, `NOTIFY_USER` tinyint default 0, `UPDATED` datetime | console |
+| `winget_schedules` | `ID` auto PK, `NAME` varchar(120), `TAGS` text (CSV, empty = all), `INTERVAL` enum(`daily`,`weekly`,`monthly`), `WEEKDAY` tinyint (0=Sunday), `DAY_OF_MONTH` tinyint, `TIME` time, `ENABLED` tinyint, `LAST_RUN` datetime NULL, `NEXT_RUN` datetime NULL, `LAST_JOB_ID` int NULL, `CREATED` datetime | console / cron |
+
+Note: `enum(...)` in this table means a small varchar with PHP-side whitelist
+validation (MySQL `VARCHAR(16)` / `VARCHAR(10)` columns) - functionally
+equivalent and easier to extend.
+| `winget_catalog` | `PKG_ID` varchar(255) PK, `NAME` varchar(255), `PUBLISHER` varchar(255) NULL, `LAST_KNOWN_VERSION` varchar(128) NULL, `SOURCE` varchar(64) NULL, `UPDATED` datetime | console (refresh) |
+| `winget_config` | `KEY` varchar(64) PK, `VALUE` text | console / cron |
+
+Job `STATUS` values: `queued`, `deployed`, `running`, `done`, `partial`,
+`failed`, `cancelled`. `DEPLOY_ID` = `download_available.FILEID` of the
+generated deployment package. `RESULT_SUMMARY` is JSON:
+`{"machines":N,"success":n,"failed":n,"pending":n,"codes":{"SUCCESS":3,"EXIT_CODE_1642":1},"timeout":false}`.
+
+Machine classification used everywhere in the GUI (stale = `LAST_SEEN` older
+than `stale_days` config, default 30):
+- **updates missing**: fresh `winget_status` (SUPPORTED=1) AND ≥1 row in `winget_updates`
+- **up to date**: fresh `winget_status` (SUPPORTED=1) AND 0 rows in `winget_updates`
+- **no data**: everything else (no collector deployed, winget absent, or stale)
+
+## 3. Deployment packages (generated by the PHP job engine)
+
+Standard OCS deployment (tables + zip fragments + `info` file), compatible with
+OCS ≥ 2.6:
+
+- Package directory: `DOWNLOAD_PACK_DIR`/download/<timestamp> (fallback
+  VARLIB_DIR `/var/lib/ocsinventory-reports`), fragments named `<timestamp>-1`.
+- `info` file: `<DOWNLOAD ID=ts PRI=.. ACT="EXECUTE" DIGEST=<md5 of zip> PROTO="HTTP"
+  FRAGS="1" DIGEST_ALGO="MD5" DIGEST_ENCODE="Hexa" COMMAND="<cmd>" NOTIFY_USER=..
+  NOTIFY_TEXT="" NOTIFY_COUNTDOWN="" NOTIFY_CAN_ABORT="0" NOTIFY_CAN_DELAY="0"
+  NEED_DONE_ACTION="0" NEED_DONE_ACTION_TEXT="" GARDEFOU="rien" />`
+- DB rows: `download_available` (FILEID=ts, OSNAME=WINDOWS) →
+  `download_enable` (INFO_LOC/PACK_LOC from `DOWNLOAD_URI_INFO`/`DOWNLOAD_URI_FRAG`)
+  → `devices` rows `NAME='DOWNLOAD'`, `IVALUE=<download_enable.ID>` per machine
+  (NOTE: `devices.IVALUE` is the **enable ID**, not the FILEID).
+- Result tracking (written by the communication server):
+  `devices.TVALUE` for `NAME='DOWNLOAD'` — NULL = pending, `SUCCESS`,
+  `EXIT_CODE_<n>` (wrapper/process exit code), `ERR_*` (agent-level failure).
+  `devices.COMMENTS` = report timestamp.
+
+### Executor command contract (zip content)
+
+Each generated zip contains exactly one file `winget_updater.ps1`
+(canonical template `deploy/winget_updater.ps1`, parameters injected via
+`-param` values; the template itself never needs placeholder editing).
+`COMMAND` in `info`:
+
+```
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File winget_updater.ps1 -Mode <upgrade_all|install|upgrade_pkg> [-PkgId <id>] -Scope <machine|user> [-KillProcesses <csv>] [-Notify <0|1>] [-JobId <n>]
+```
+
+No spaces are allowed in any parameter value (validated by the engine); the
+info file is a plain XML attribute list. The wrapper exits `0` on success (exit
+code 0 or a mapped success code), non-zero otherwise; the OCS agent reports it
+as `SUCCESS` / `EXIT_CODE_<n>`.
+
+## 4. Job engine API (PHP, `ms_winget_manager/lib/jobengine.php`)
+
+`class WingetJobEngine` (static), used by every button, the computer page and
+the cron script — the single code path required by the brief:
+
+- `resolveTargets($kind, $targets)` → array of machine IDs (tags → union of
+  machines across `accountinfo.TAG`; groups → `group_cache` if the table exists)
+- `createJob($opts)` → job ID. `$opts`: `type`, `pkg_id`, `target_kind`,
+  `targets` (array), `scope`, `notify`, `kill_processes`, `created_by`,
+  `pkg_settings` (per-package overrides). Builds + activates + affects the
+  deployment package atomically, records the job.
+- `refreshJobs()` — poll `devices` for every non-final job, update status +
+  `RESULT_SUMMARY`. Called by the Jobs page, the dashboard and the cron.
+- `cancelJob($id)` — queued/deployed only: removes `devices` rows, marks job
+  cancelled (does not delete the package files; pruned later).
+- `prunePackages()` — delete finished jobs' artifacts + deployment DB rows
+  older than `prune_days` (default 60).
+- `refreshCatalog()` — union `winget_packages`/`winget_updates` into
+  `winget_catalog`.
+- `buildCollectorPackage()` — builds a `STORE` deployment package that drops
+  `winget_inventory.ps1` into `C:\Program Files (x86)\OCS Inventory Agent\Plugins`
+  (the admin then affects it to machines via the standard Teledeploy UI).
+- `getSetting($key,$default)` / `setSetting($key,$value)` on `winget_config`.
+
+## 5. Collector / winget-as-SYSTEM contract (M0 spike requirements)
+
+- `Get-WingetCmd` (WAU method): enumerate
+  `C:\Program Files\WindowsApps\Microsoft.DesktopAppInstaller_*\winget.exe`,
+  newest first; invoked directly as SYSTEM. msstore source must be excluded /
+  disabled (`--source winget` everywhere; document `winget source remove
+  msstore` or `--disable-interactivity`).
+- Installed inventory: `winget export -o <temp file> --accept-source-agreements
+  --disable-interactivity --source winget` (clean JSON of `$json.Packages[]`).
+  NB: the official export schema (aka.ms/winget-packages.schema.2.0.json) only
+  defines `PackageIdentifier` and `Version` - there is no `DisplayName`. The
+  collector falls back to the package id for `NAME`.
+- Updates: `winget upgrade --include-unknown --disable-interactivity`, parsed
+  with regex (UTF-16 output handling), no fixed column offsets.
+- Winget absent (LTSC/Server SKUs) → `SUPPORTED=0`, empty sections, exit clean.
+- Executor: kill each `-KillProcesses` entry (`Stop-Process -Name`) before
+  install; `--scope machine` default; log to
+  `C:\ProgramData\OCSInventory-Agent\winget\log\`; idempotent; exit-code map
+  table (0 success; `0x8A15002B` no-upgrade → success; `0x8A15002C`/`0x8A15002F`
+  failure; msstore errors failure; 3010 reboot-required → success).
+
+## 6. i18n
+
+Translation codes `29000`–`29299` are reserved for this plugin
+(`language/en_GB/en_GB.txt`, `language/de_DE/de_DE.txt`). Every GUI string goes
+through `$l->g(code)`.
+
+## 7. ScheduledTasks plugin coexistence
+
+- XML sections `WINGET_STATUS` / `WINGET_PACKAGES` / `WINGET_UPDATES`, table
+  prefix `winget_`, Perl package `Apache::Ocsinventory::Plugins::Winget_manager`
+  — all disjoint from `scheduledtasks` (`SCHEDULEDTASKS`, table
+  `scheduledtasks`, package `...::Scheduledtasks`).
+- The plugin creates **no** client-side Windows scheduled task. If one is ever
+  added, it must be named `OCS WinGet Updater`.

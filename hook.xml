@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<hookstore>
+    <hook type="lang">
+        <value>en_GB</value>
+        <value>de_DE</value>
+    </hook>
+    <!-- Computer detail page section (machine view, "teledeploy" category) -->
+    <hook type="cdentry">
+        <identifier>cd_winget_manager</identifier>
+        <translation>29000</translation>
+        <category>teledeploy</category>
+        <available>winget_manager</available>
+    </hook>
+    <!-- Top-level menu entry -->
+    <hook type="menu">
+        <identifier>ms_winget_manager</identifier>
+        <translation>29001</translation>
+    </hook>
+</hookstore>
