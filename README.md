@@ -98,10 +98,11 @@ Log into the administration console → **Extensions** tab → install `winget_m
 
 Then **grant access per user profile** (like every plugin page):
 console → **Users → Profiles** → edit each profile → in the **Pages**
-section check **`ms_winget_manager`** (WinGet Manager). If the machine
-detail view shows "ACCESS DENIED", the same profile is missing the page
-`ms_computer` — in the Pages list its checkbox is labeled just
-**`computer`** (OCS shows the raw URL value, not "ms_computer").
+section check **`ms_winget_manager`** (WinGet Manager). Note that OCS
+page URLs use the raw URL *value* from `config/urls.xml`, not the page key:
+the machine detail view is `index.php?function=computer&head=1&systemid=X`
+(its profile checkbox is also labeled just **`computer`** — if that page
+shows "ACCESS DENIED", the profile is missing it).
 Logout/login to finish.
 
 ### 3. Communication server (Map.pm)

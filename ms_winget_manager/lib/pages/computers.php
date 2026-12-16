@@ -140,7 +140,16 @@ $statusBadge = array('missing' => 'label-danger', 'uptodate' => 'label-success',
 while ($row = mysqli_fetch_assoc($res)) {
     $stCode = $statusLabels[$row['st']];
     echo '<tr>';
-    echo '<td><a href="' . htmlspecialchars($_SERVER['PHP_SELF'] . '?' . PAG_INDEX . '=ms_computer&head=1&systemid=' . (int)$row['ID']) . '">'
+    // OCS page URLs use the URL VALUE from urls.xml (machine view = 'computer'),
+    // NOT the page key: ?function=ms_computer yields ACCESS DENIED.
+    $machineUrl = 'computer';
+    if (isset($_SESSION['OCS']['url_service']) && method_exists($_SESSION['OCS']['url_service'], 'getUrl')) {
+        $resolved = $_SESSION['OCS']['url_service']->getUrl('ms_computer');
+        if ($resolved) {
+            $machineUrl = $resolved;
+        }
+    }
+    echo '<td><a href="' . htmlspecialchars($_SERVER['PHP_SELF'] . '?' . PAG_INDEX . '=' . $machineUrl . '&head=1&systemid=' . (int)$row['ID']) . '">'
         . htmlspecialchars($row['NAME']) . '</a></td>';
     echo '<td>' . htmlspecialchars((string)$row['TAG']) . '</td>';
     echo '<td>' . (int)$row['pkgcnt'] . '</td>';

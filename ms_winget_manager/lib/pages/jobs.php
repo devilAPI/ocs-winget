@@ -103,7 +103,14 @@ while ($row = mysqli_fetch_assoc($res)) {
             . htmlspecialchars(winget_g(29714, 'Cancel')) . '</button>' . close_form() . ' ';
     }
     if (!empty($row['DEPLOY_ID'])) {
-        echo '<a class="btn btn-xs btn-default" href="' . htmlspecialchars($_SERVER['PHP_SELF'] . '?' . PAG_INDEX . '=ms_teledeploy')
+        $teleUrl = 'tele_actives';
+        if (isset($_SESSION['OCS']['url_service']) && method_exists($_SESSION['OCS']['url_service'], 'getUrl')) {
+            $resolved = $_SESSION['OCS']['url_service']->getUrl('ms_tele_actives');
+            if ($resolved) {
+                $teleUrl = $resolved;
+            }
+        }
+        echo '<a class="btn btn-xs btn-default" href="' . htmlspecialchars($_SERVER['PHP_SELF'] . '?' . PAG_INDEX . '=' . $teleUrl)
             . '" title="' . htmlspecialchars(winget_g(29715, 'OCS deployment package ID')) . ' ' . (int)$row['DEPLOY_ID'] . '">'
             . htmlspecialchars(winget_g(29716, 'Deployment')) . ' #' . (int)$row['DEPLOY_ID'] . '</a>';
     }
