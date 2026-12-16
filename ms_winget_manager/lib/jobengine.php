@@ -803,6 +803,11 @@ class WingetJobEngine {
             array($timestamp, 'WinGet Manager - collector plugin',
                   (int)self::getSetting('package_priority', '5'), $size,
                   'Installs winget_inventory.ps1 into the agent Plugins folder'));
+
+        // invalidate the Teledeploy package list cache (same as the core
+        // PackageBuilder does), so the package shows up immediately
+        unset($_SESSION['OCS']['DATA_CACHE']['LIST_PACK']);
+        unset($_SESSION['OCS']['NUM_ROW']['LIST_PACK']);
         return $timestamp;
     }
 }

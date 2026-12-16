@@ -199,7 +199,8 @@ Everything else (comm server, cron) is already installed."
 
     echo
     msg "Installation complete. Next steps:"
-    echo "  1. OCS console -> config -> profiles: grant 'WinGet Manager' to the profiles that need it, then logout/login."
+    echo "  1. OCS console -> Users -> Profiles: edit each profile that needs access and enable"
+    echo "     'WinGet Manager' (and its machine-detail section), then logout/login."
     echo "  2. WinGet Manager -> Settings -> 'Create collector deployment package',"
     echo "     then activate + affect it to your machines from the Teledeploy menu."
     echo "  3. Check /var/log/ocs_winget.log (created by the cron pass)."

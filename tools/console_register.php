@@ -98,8 +98,9 @@ if ($action === 'install') {
     }
     extension_install_winget_manager();
     echo "winget_manager: tables created (idempotent).\n";
-    echo "NOTE: remember to grant the 'WinGet Manager' page to your user profiles\n";
-    echo "      (console -> profiles) and to logout/login for the menu to appear.\n";
+    echo "NOTE: remember to grant 'WinGet Manager' to the user profiles\n";
+    echo "      (console -> Users -> Profiles -> edit profile) and to logout/login\n";
+    echo "      for the menu entry to appear.\n";
 } else { // remove
     if ($registered) {
         mysql2_query_secure("DELETE FROM `extensions` WHERE id = '%s'",
