@@ -97,8 +97,11 @@ cp -r ocs-winget /usr/share/ocsinventory-reports/ocsreports/extensions/winget_ma
 Log into the administration console → **Extensions** tab → install `winget_manager`.
 
 Then **grant access per user profile** (like every plugin page):
-admin config → profiles → check the new page **WinGet Manager** (`ms_winget_manager`)
-and the machine-detail section (`cd_winget_manager`) for the profiles that need it.
+console → **Users → Profiles** → edit each profile → in the **Pages**
+section check **`ms_winget_manager`** (WinGet Manager). If the machine
+detail view shows "ACCESS DENIED", the same profile is missing the page
+`ms_computer` — in the Pages list its checkbox is labeled just
+**`computer`** (OCS shows the raw URL value, not "ms_computer").
 Logout/login to finish.
 
 ### 3. Communication server (Map.pm)
